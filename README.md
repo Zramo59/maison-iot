@@ -83,7 +83,7 @@ service cloud.firestore {
 
 ## Sécurité du broker
 
-Le dashboard est public (GitHub Pages) et son mot de passe est saisi par l'utilisateur, donc l'utilisateur `web` est limité par une ACL Mosquitto : il lit `maison/#` et n'écrit que sur `maison/surveillance`, `maison/actionneurs/cmd/#` et `maison/capteurs/cmd/pir`. L'utilisateur `maison` (ESP32) garde tous les droits.
+Le dashboard est public et son mot de passe est saisi par l'utilisateur, donc l'utilisateur `web` est limité par une ACL Mosquitto : il lit `maison/#` et n'écrit que sur `maison/surveillance`, `maison/actionneurs/cmd/#` et `maison/capteurs/cmd/pir`. L'utilisateur `maison` (ESP32) garde tous les droits.
 
 ```
 user maison
@@ -98,7 +98,7 @@ topic write maison/capteurs/cmd/pir
 
 ## Publication du dashboard
 
-Le workflow `.github/workflows/deploy.yml` construit `webapp/` et le publie sur GitHub Pages à chaque push sur `main`. Réglages une seule fois : *Settings > Pages > Source : GitHub Actions*, puis, dans *Settings > Secrets and variables > Actions > Variables*, créer `NEXT_PUBLIC_MQTT_URL` (`wss://mqtt.matteo-marchiset.fr:8884`) et les quatre variables `NEXT_PUBLIC_FIREBASE_*`. Le chemin de base (`/<nom-du-depot>`) est ajouté automatiquement par le workflow. Ce sont des variables et non des secrets : tout ce qui est dans le build est public.
+Le dashboard est déployé avec Coolify sur le VPS OVH, à partir du `webapp/Dockerfile` (build pack Dockerfile, base directory `/webapp`, port 80). Dans Coolify, déclarer comme variables de build `NEXT_PUBLIC_MQTT_URL` (`wss://mqtt.matteo-marchiset.fr:8884`) et les quatre `NEXT_PUBLIC_FIREBASE_*`. Ce ne sont pas des secrets : tout ce qui est dans le build est public.
 
 ## Auto-évaluation
 
@@ -115,4 +115,4 @@ Les deux cartes et le dashboard ont été testés ensemble sur le matériel. Éc
 | État des composants | 3 | fait | oui |
 | Surveillance et alerte | 3 | fait (bouton d'arrêt sur l'ESP actionneurs, GPIO18) | à retester : le bouton vient d'être déplacé |
 | MQTT | 1 | fait | oui |
-| Broker, BDD et UI en ligne | 2 | fait (broker sur le VPS, Firestore, GitHub Pages) | à vérifier après le déploiement |
+| Broker, BDD et UI en ligne | 2 | fait (broker sur le VPS, Firestore, dashboard sur Coolify) | à vérifier après le déploiement |

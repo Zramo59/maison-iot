@@ -33,7 +33,7 @@ Aucun serveur applicatif : tout passe par les topics `maison/...`.
 
 - **`esp32_capteurs/main.py`** : boucle unique qui lit le DHT11 (5 s), le PIR (front montant) et 2 boutons (MQTT on/off, PIR on/off). Publie l'état en messages retenus et un LWT `offline`.
 - **`esp32_actionneurs/main.py`** : buzzer, 3 LED, bouton d'arrêt (GPIO18, agit directement), écran (OLED SSD1306 ou LCD1602, détecté par scan I2C). **C'est lui qui décide de l'alerte** : mouvement reçu ET `maison/surveillance`=1 ET `pir_enabled`. Il publie `alert`/`state` retenus.
-- **`webapp/`** : Next.js (App Router) en `output: 'export'`, déployé sur GitHub Pages.
+- **`webapp/`** : Next.js (App Router) en `output: 'export'`, déployé avec Coolify (`webapp/Dockerfile` : build puis nginx).
   - `lib/state.ts` : topics et reducer unique qui transforme chaque message MQTT en `State`. Ajouter un topic = un `case` ici (+ abonnement dans `useMqtt.ts`). `availability` combine « ESP en ligne » et « composant détecté » (JSON `components`).
   - `lib/useMqtt.ts` : connexion WebSocket (mqtt.js, import dynamique), abonnements, `publish`. Les alertes ne sont persistées dans Firestore (`lib/firebase.ts`) que si elles sont « live » (le message retenu reçu à l'ouverture est ignoré).
   - `app/page.tsx` : widgets réordonnables/masquables (dnd-kit), disposition dans `localStorage`. `components/` : graphiques chart.js et dialogue de connexion.
@@ -43,6 +43,6 @@ Aucun serveur applicatif : tout passe par les topics `maison/...`.
 - **Sécurité** : le mot de passe MQTT de l'utilisateur `web` est saisi dans le navigateur, jamais dans le build ; `next.config.mjs` fait échouer le build de production si `NEXT_PUBLIC_MQTT_URL` contient des identifiants. Tout `NEXT_PUBLIC_*` est public. L'ACL limite `web` à l'écriture sur `maison/surveillance`, `maison/actionneurs/cmd/#` et `maison/capteurs/cmd/pir` : tout nouveau topic de commande côté web demande de mettre à jour l'ACL du broker.
 - Les ESP32 se connectent en MQTT/TLS (port 8883), le navigateur en WebSocket ; ce sont deux chemins différents mais le même broker, sur le VPS OVH (`mqtt.matteo-marchiset.fr`).
 - `broker/` contient la config Mosquitto du VPS (compose, `mosquitto.conf`, `acl`) ; `config/passwd` n'est jamais versionné.
-- Le CI (`.github/workflows/deploy.yml`) se déclenche sur `webapp/**` et injecte `NEXT_PUBLIC_*` depuis les variables du dépôt, plus `NEXT_PUBLIC_BASE_PATH=/<nom-du-dépôt>`.
+- Pas de CI : Coolify construit l'image depuis le Dockerfile et reçoit les `NEXT_PUBLIC_*` comme variables de build. Ne pas définir `NEXT_PUBLIC_BASE_PATH` (le site est servi à la racine du domaine).
 - `webapp/AGENTS.md` prévient que cette version de Next.js (16) a des changements incompatibles : lire `webapp/node_modules/next/dist/docs/` avant d'écrire du code Next.js.
 - Les commentaires de `esp32_actionneurs/main.py` parlent d'une LED RGB, mais le montage réel utilise 3 LED séparées (R=26, G=27, B=14).
