@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useReducer, useRef, useState, useCallback } from 'react'
-import { initial, reducer, A, C, SURV } from './state'
+import { initial, reducer, A, C, U, SURV } from './state'
 import { persistAlert } from './firebase'
 
 export type Conn = 'connecting' | 'connected' | 'closed'
@@ -24,7 +24,7 @@ export function useMqtt(creds: { username?: string; password?: string } | null, 
       clientRef.current = client
       client.on('connect', () => {
         setConn('connected')
-        client.subscribe([C + '#', A + 'status', A + 'components', A + 'state', A + 'alert', SURV])
+        client.subscribe([C + '#', A + 'status', A + 'components', A + 'state', A + 'alert', U + 'status', SURV])
       })
       client.on('close', () => setConn('closed'))
       client.on('error', (e: Error) => {

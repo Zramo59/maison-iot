@@ -33,6 +33,7 @@ Aucun serveur applicatif : tout passe par les topics `maison/...`.
 
 - **`esp32_capteurs/main.py`** : boucle unique qui lit le DHT11 (5 s), le PIR (front montant) et 2 boutons (MQTT on/off, PIR on/off). Publie l'état en messages retenus et un LWT `offline`.
 - **`esp32_actionneurs/main.py`** : buzzer, 3 LED, bouton d'arrêt (GPIO18, agit directement), écran (OLED SSD1306 ou LCD1602, détecté par scan I2C). **C'est lui qui décide de l'alerte** : mouvement reçu ET `maison/surveillance`=1 ET `pir_enabled`. Il publie `alert`/`state` retenus.
+- **`esp32_unique/main.py`** : fusion des deux programmes pour un montage sur une seule carte (alternative, jamais en même temps). Un seul LWT sur `maison/unique/status` ; le reducer du dashboard l'applique aux deux états (`cap` et `act`), et chaque programme efface le statut retenu de l'autre montage à sa connexion. Brochage dans le bloc `BROCHES`.
 - **`webapp/`** : Next.js (App Router) en `output: 'export'`, déployé avec Coolify (`webapp/Dockerfile` : build puis nginx).
   - `lib/state.ts` : topics et reducer unique qui transforme chaque message MQTT en `State`. Ajouter un topic = un `case` ici (+ abonnement dans `useMqtt.ts`). `availability` combine « ESP en ligne » et « composant détecté » (JSON `components`).
   - `lib/useMqtt.ts` : connexion WebSocket (mqtt.js, import dynamique), abonnements, `publish`. Les alertes ne sont persistées dans Firestore (`lib/firebase.ts`) que si elles sont « live » (le message retenu reçu à l'ouverture est ignoré).

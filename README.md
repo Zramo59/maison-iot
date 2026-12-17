@@ -6,9 +6,12 @@ Deux ESP32 (MicroPython) et un dashboard web qui parlent via un broker MQTT.
 
 - `esp32_capteurs/` : DHT11 (kit Keyestudio FKS0001), capteur de mouvement, 2 boutons (MQTT on/off, PIR on/off). Testé sur carte.
 - `esp32_actionneurs/` : buzzer, 3 LED (rouge, verte, bleue) en remplacement d'une LED RGB, bouton d'arrêt d'alerte, écran OLED SSD1306. Le bouton d'arrêt déplacé sur cette carte n'est pas encore testé.
+- `esp32_unique/` : les deux montages sur une seule carte (même fonctionnement, un seul programme). À utiliser à la place des deux dossiers ci-dessus, jamais en même temps. Broches modifiables dans le bloc `BROCHES` de `main.py`. Pas encore testé sur carte.
 - `webapp/` : dashboard Next.js en export statique (React, mqtt, chart.js, dnd-kit, firebase)
 
 ## Câblage
+
+Montage à deux cartes (un seul ESP32 : voir plus bas) :
 
 | ESP32 | Composant | Broches |
 |---|---|---|
@@ -23,6 +26,21 @@ Deux ESP32 (MicroPython) et un dashboard web qui parlent via un broker MQTT.
 
 Les boutons utilisent la résistance de pull-up interne.
 
+### Montage sur un seul ESP32 (`esp32_unique/`)
+
+Même câblage, avec un conflit réglé : le PIR reste sur GPIO27, la LED verte passe sur GPIO12 et l'écran sur SDA=13 / SCL=33 (carte sans IO21/IO22).
+
+| Composant | Broche |
+|---|---|
+| DHT11 | GPIO15 |
+| PIR | GPIO27 |
+| Boutons MQTT / PIR / arrêt (vers GND) | GPIO4 / GPIO5 / GPIO18 (sur la carte Keyestudio : SW2=IO4, SW1=IO17, SW3=IO32, voir `main.py`) |
+| Buzzer | GPIO25 |
+| LED rouge / verte / bleue | GPIO26 / GPIO12 / GPIO14 |
+| Écran I2C | SDA=13, SCL=33 |
+
+Sur la carte Keyestudio, les LED, boutons, buzzer, DHT11 et PIR ont déjà leurs résistances : il suffit de relier chaque connecteur à sa broche GPIO. Dans ce mode l'ESP publie `maison/unique/status` (le dashboard en déduit l'état des deux « ESP »), et l'alerte se déclenche en local même si MQTT est coupé. Quand on revient à deux cartes, elles effacent ce statut à la connexion.
+
 ## Topics MQTT
 
 | Topic | Émetteur | Contenu |
@@ -32,6 +50,7 @@ Les boutons utilisent la résistance de pull-up interne.
 | `maison/capteurs/dht` | ESP capteurs | `{"temp":..,"hum":..}` |
 | `maison/capteurs/motion` | ESP capteurs | `1` à chaque détection |
 | `maison/capteurs/pir_enabled` | ESP capteurs | `1` / `0` |
+| `maison/unique/status` | ESP unique (LWT) | `online` / `offline` / `paused` : remplace les deux statuts quand tout est sur une carte |
 | `maison/surveillance` | web (retenu) | `1` / `0` |
 | `maison/actionneurs/status` | ESP actionneurs (LWT) | `online` / `offline` |
 | `maison/actionneurs/components` | ESP actionneurs | `{"buzzer","led","oled","button"}` |

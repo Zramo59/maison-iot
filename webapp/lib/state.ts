@@ -1,6 +1,7 @@
 // Topics
 export const C = 'maison/capteurs/'
 export const A = 'maison/actionneurs/'
+export const U = 'maison/unique/'
 export const SURV = 'maison/surveillance'
 
 export type EspState = 'offline' | 'online' | 'paused'
@@ -51,6 +52,12 @@ export function reducer(s: State, a: Action): State {
       const h = new Date().getHours()
       const k = h >= 9 && h < 18 ? 'jour' : 'nuit'
       return { ...s, hist: { ...s.hist, [k]: s.hist[k] + 1 } }
+    }
+    // montage a un seul ESP32 : un seul statut pour les capteurs et les actionneurs
+    case U + 'status': {
+      const off = m === 'offline'
+      return { ...s, cap: m as EspState, act: m as EspState,
+        capComps: off ? {} : s.capComps, actComps: off ? {} : s.actComps, alert: off ? false : s.alert }
     }
     case SURV: return { ...s, surveillance: m === '1' }
     case A + 'status': return { ...s, act: m as EspState, actComps: m === 'offline' ? {} : s.actComps, alert: m === 'offline' ? false : s.alert }

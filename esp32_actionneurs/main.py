@@ -156,6 +156,7 @@ def connect():
     client.connect()
     for t in (SURV, C + "pir_enabled", C + "motion", A + "cmd/stop", A + "cmd/tone"):
         client.subscribe(t.encode())
+    client.publish(b"maison/unique/status", b"", retain=True)   # efface le statut du montage a un ESP
     client.publish((A + "status").encode(), b"online", retain=True)
     client.publish((A + "components").encode(),
                    json.dumps({"buzzer": True, "led": True, "oled": screen is not None, "button": True}),

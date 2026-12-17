@@ -42,13 +42,15 @@ def on_message(topic, msg):
 
 def connect():
     global client
-    client = MQTTClient(MQTT_CLIENT_ID + "-cap", MQTT_BROKER, port=MQTT_PORT,
-                        user=MQTT_USER, password=MQTT_PASSWORD, ssl=MQTT_SSL,
-                        keepalive=30)
-    client.set_last_will((T + "status").encode(), b"offline", retain=True)
-    client.set_callback(on_message)
-    client.connect()
+    c = MQTTClient(MQTT_CLIENT_ID + "-cap", MQTT_BROKER, port=MQTT_PORT,
+                   user=MQTT_USER, password=MQTT_PASSWORD, ssl=MQTT_SSL,
+                   keepalive=30)
+    c.set_last_will((T + "status").encode(), b"offline", retain=True)
+    c.set_callback(on_message)
+    c.connect()
+    client = c   # affecte seulement si la connexion a reussi (sinon client mort -> ENOTCONN)
     client.subscribe((T + "cmd/pir").encode())
+    client.publish(b"maison/unique/status", b"", retain=True)   # efface le statut du montage a un ESP
     client.publish((T + "status").encode(), b"online", retain=True)
     publish_state()
     print("MQTT connecte")
@@ -85,59 +87,67 @@ def pressed(pin, state):
 
 s_mqtt, s_pir = {"down": False}, {"down": False}
 wifi()
-connect()
-last_dht = 0
+try:
+    connect()
+except Exception as e:
+    print("connexion KO", e)
+last_dht = last_try = 0
+
+
+def lost():
+    global client
+    print("MQTT perdu, reconnexion")
+    client = None
+
 
 while True:
     now = time.ticks_ms()
+    try:
+        if pressed(btn_mqtt, s_mqtt):
+            mqtt_enabled = not mqtt_enabled
+            print("MQTT", mqtt_enabled)
+            if mqtt_enabled:
+                last_try = 0   # reconnexion immediate ci-dessous
+            else:
+                disconnect()
 
-    if pressed(btn_mqtt, s_mqtt):
-        mqtt_enabled = not mqtt_enabled
-        print("MQTT", mqtt_enabled)
-        if mqtt_enabled:
+        if pressed(btn_pir, s_pir):
+            pir_enabled = not pir_enabled
+            print("PIR", pir_enabled)
+            publish_state()
+
+        # --- mesure DHT toutes les 5 s
+        if time.ticks_diff(now, last_dht) > 5000:
+            last_dht = now
             try:
-                connect()
-            except Exception as e:
-                print("connexion KO", e)
-        else:
-            disconnect()
+                dht_sensor.measure()
+                ok = True
+                t, h = dht_sensor.temperature(), dht_sensor.humidity()
+            except OSError:
+                ok = False
+            if ok and client:
+                client.publish((T + "dht").encode(), json.dumps({"temp": t, "hum": h}))
+            if ok != dht_ok:
+                dht_ok = ok
+                publish_state()
 
-    if pressed(btn_pir, s_pir):
-        pir_enabled = not pir_enabled
-        print("PIR", pir_enabled)
+        # --- mouvement : on publie sur front montant
+        v = pir.value()
+        if pir_enabled and v == 1 and last_pir == 0 and client:
+            client.publish((T + "motion").encode(), b"1")
+        last_pir = v
+
+        # --- reception / maintien de connexion
         if client:
-            publish_state()
-
-    # --- mesure DHT toutes les 5 s
-    if time.ticks_diff(now, last_dht) > 5000:
-        last_dht = now
-        try:
-            dht_sensor.measure()
-            ok = True
-            if client:
-                client.publish((T + "dht").encode(), json.dumps(
-                    {"temp": dht_sensor.temperature(), "hum": dht_sensor.humidity()}))
-        except OSError:
-            ok = False
-        if ok != dht_ok:
-            dht_ok = ok
-            publish_state()
-
-    # --- mouvement : on publie sur front montant
-    v = pir.value()
-    if pir_enabled and v == 1 and last_pir == 0 and client:
-        client.publish((T + "motion").encode(), b"1")
-    last_pir = v
-
-    # --- reception / maintien de connexion
-    if client:
-        try:
             client.check_msg()
-        except OSError:
-            print("MQTT perdu, reconnexion")
-            client = None
-            try:
-                connect()
-            except Exception:
-                time.sleep(2)
+        elif mqtt_enabled and time.ticks_diff(now, last_try) > 5000:
+            last_try = now
+            wifi()
+            connect()
+    except Exception as e:
+        # toute erreur (reseau, MQTT refuse)  : on abandonne ce client et on reessaie dans 5 s
+        if client:
+            lost()
+        else:
+            print("connexion KO", e)
     time.sleep_ms(50)
