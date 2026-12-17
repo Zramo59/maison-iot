@@ -1,0 +1,14 @@
+# Broker Mosquitto 2 sur le VPS OVH (~/mosquitto). Copie fidèle de la config en service.
+# Prérequis : config/passwd (voir set-password.sh) et certs/{fullchain,privkey}.pem (voir renew.sh).
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "8883:8883"   # MQTT sur TLS (ESP32)
+      - "8884:8884"   # WebSocket sur TLS (navigateur)
+    volumes:
+      - ./config:/mosquitto/config
+      - ./data:/mosquitto/data
+      - ./certs:/mosquitto/certs:ro

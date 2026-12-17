@@ -1,0 +1,143 @@
+# ESP32 n°1 : capteurs (DHT11 du kit FKS0001, PIR, 2 boutons)
+# Cablage : DHT11 -> GPIO15 | PIR -> GPIO27
+#           Bouton MQTT on/off -> GPIO4 (vers GND) | Bouton PIR on/off -> GPIO5 (vers GND)
+import time
+import json
+import network
+import dht
+from machine import Pin
+from umqtt.simple import MQTTClient
+from constants import *
+
+T = "maison/capteurs/"
+dht_sensor = dht.DHT11(Pin(15))   # le kit FKS0001 a un DHT11 (mettre DHT22 si capteur externe)
+pir = Pin(27, Pin.IN)
+btn_mqtt = Pin(4, Pin.IN, Pin.PULL_UP)
+btn_pir = Pin(5, Pin.IN, Pin.PULL_UP)
+
+mqtt_enabled = True
+pir_enabled = True
+dht_ok = False
+last_pir = 0
+client = None
+
+
+def wifi():
+    sta = network.WLAN(network.STA_IF)
+    sta.active(True)
+    if not sta.isconnected():
+        sta.connect(WIFI_SSID, WIFI_PASSWORD)
+        while not sta.isconnected():
+            time.sleep(0.2)
+    print("WiFi", sta.ifconfig()[0])
+
+
+def on_message(topic, msg):
+    # cet ESP ne recoit rien d'essentiel, mais accepte un ordre distant pour le PIR
+    global pir_enabled
+    if topic.decode() == T + "cmd/pir":
+        pir_enabled = msg == b"1"
+        publish_state()
+
+
+def connect():
+    global client
+    client = MQTTClient(MQTT_CLIENT_ID + "-cap", MQTT_BROKER, port=MQTT_PORT,
+                        user=MQTT_USER, password=MQTT_PASSWORD, ssl=MQTT_SSL,
+                        keepalive=30)
+    client.set_last_will((T + "status").encode(), b"offline", retain=True)
+    client.set_callback(on_message)
+    client.connect()
+    client.subscribe((T + "cmd/pir").encode())
+    client.publish((T + "status").encode(), b"online", retain=True)
+    publish_state()
+    print("MQTT connecte")
+
+
+def disconnect(reason=b"paused"):
+    global client
+    try:
+        client.publish((T + "status").encode(), reason, retain=True)
+        client.disconnect()
+    except Exception:
+        pass
+    client = None
+
+
+def publish_state():
+    if client is None:
+        return
+    client.publish((T + "components").encode(),
+                   json.dumps({"dht": dht_ok, "pir": pir_enabled}), retain=True)
+    client.publish((T + "pir_enabled").encode(), b"1" if pir_enabled else b"0", retain=True)
+
+
+def pressed(pin, state):
+    """detecte un front descendant avec anti-rebond"""
+    if pin.value() == 0 and not state["down"]:
+        state["down"] = True
+        time.sleep_ms(30)
+        return True
+    if pin.value() == 1:
+        state["down"] = False
+    return False
+
+
+s_mqtt, s_pir = {"down": False}, {"down": False}
+wifi()
+connect()
+last_dht = 0
+
+while True:
+    now = time.ticks_ms()
+
+    if pressed(btn_mqtt, s_mqtt):
+        mqtt_enabled = not mqtt_enabled
+        print("MQTT", mqtt_enabled)
+        if mqtt_enabled:
+            try:
+                connect()
+            except Exception as e:
+                print("connexion KO", e)
+        else:
+            disconnect()
+
+    if pressed(btn_pir, s_pir):
+        pir_enabled = not pir_enabled
+        print("PIR", pir_enabled)
+        if client:
+            publish_state()
+
+    # --- mesure DHT toutes les 5 s
+    if time.ticks_diff(now, last_dht) > 5000:
+        last_dht = now
+        try:
+            dht_sensor.measure()
+            ok = True
+            if client:
+                client.publish((T + "dht").encode(), json.dumps(
+                    {"temp": dht_sensor.temperature(), "hum": dht_sensor.humidity()}))
+        except OSError:
+            ok = False
+        if ok != dht_ok:
+            dht_ok = ok
+            publish_state()
+
+    # --- mouvement : on publie sur front montant
+    v = pir.value()
+    if pir_enabled and v == 1 and last_pir == 0 and client:
+        client.publish((T + "motion").encode(), b"1")
+    last_pir = v
+
+    # --- reception / maintien de connexion
+    if client:
+        try:
+            client.check_msg()
+        except OSError:
+            print("MQTT perdu, reconnexion")
+            client = None
+            try:
+                connect()
+            except Exception:
+                time.sleep(2)
+    time.sleep_ms(50)

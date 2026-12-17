@@ -1,0 +1,8 @@
+user maison
+topic readwrite #
+
+user web
+topic read maison/#
+topic write maison/surveillance
+topic write maison/actionneurs/cmd/#
+topic write maison/capteurs/cmd/pir
