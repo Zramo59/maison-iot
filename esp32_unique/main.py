@@ -5,7 +5,7 @@
 #   DHT11 -> GPIO15 | PIR -> GPIO27
 #   Boutons de la carte Keyestudio : SW2 -> GPIO4 (MQTT on/off), SW1 -> GPIO17 (PIR on/off), SW3 -> GPIO32 (arret alerte)
 #   Buzzer -> GPIO25 | LED rouge -> GPIO26, verte -> GPIO12, bleue -> GPIO14
-#   Ecran I2C -> SDA=GPIO13, SCL=GPIO33 (OLED SSD1306 0x3C : mpremote mip install ssd1306,
+#   Ecran I2C -> SDA=GPIO18, SCL=GPIO33 (OLED SSD1306 0x3C : mpremote mip install ssd1306,
 #                                         ou LCD 1602 avec adaptateur I2C 0x27 / 0x3F)
 import time
 import json
@@ -23,7 +23,7 @@ PIN_BTN_PIR = 17     # SW1 (rouge)
 PIN_BTN_STOP = 32    # SW3 (vert)
 PIN_BUZZER = 25
 PINS_LED = (26, 12, 14)   # rouge, verte, bleue
-PIN_SDA = 13
+PIN_SDA = 18
 PIN_SCL = 33
 # -----------------------------
 

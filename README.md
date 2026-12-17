@@ -28,7 +28,7 @@ Les boutons utilisent la résistance de pull-up interne.
 
 ### Montage sur un seul ESP32 (`esp32_unique/`)
 
-Même câblage, avec un conflit réglé : le PIR reste sur GPIO27, la LED verte passe sur GPIO12 et l'écran sur SDA=13 / SCL=33 (carte sans IO21/IO22).
+Même câblage, avec un conflit réglé : le PIR reste sur GPIO27, la LED verte passe sur GPIO12 et l'écran sur SDA=18 / SCL=33 (carte sans IO21/IO22, IO13 est tirée au GND par la carte).
 
 | Composant | Broche |
 |---|---|
@@ -37,7 +37,7 @@ Même câblage, avec un conflit réglé : le PIR reste sur GPIO27, la LED verte 
 | Boutons MQTT / PIR / arrêt (vers GND) | GPIO4 / GPIO5 / GPIO18 (sur la carte Keyestudio : SW2=IO4, SW1=IO17, SW3=IO32, voir `main.py`) |
 | Buzzer | GPIO25 |
 | LED rouge / verte / bleue | GPIO26 / GPIO12 / GPIO14 |
-| Écran I2C | SDA=13, SCL=33 |
+| Écran I2C | SDA=18, SCL=33 |
 
 Sur la carte Keyestudio, les LED, boutons, buzzer, DHT11 et PIR ont déjà leurs résistances : il suffit de relier chaque connecteur à sa broche GPIO. Dans ce mode l'ESP publie `maison/unique/status` (le dashboard en déduit l'état des deux « ESP »), et l'alerte se déclenche en local même si MQTT est coupé. Quand on revient à deux cartes, elles effacent ce statut à la connexion.
 
