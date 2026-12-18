@@ -47,3 +47,23 @@ Aucun serveur applicatif : tout passe par les topics `maison/...`.
 - Pas de CI : Coolify construit l'image depuis le Dockerfile et reçoit les `NEXT_PUBLIC_*` comme variables de build. Ne pas définir `NEXT_PUBLIC_BASE_PATH` (le site est servi à la racine du domaine).
 - `webapp/AGENTS.md` prévient que cette version de Next.js (16) a des changements incompatibles : lire `webapp/node_modules/next/dist/docs/` avant d'écrire du code Next.js.
 - Les commentaires de `esp32_actionneurs/main.py` parlent d'une LED RGB, mais le montage réel utilise 3 LED séparées (R=26, G=27, B=14).
+
+## Règles anti-site-IA (webapp)
+
+Design
+- Pas de dégradé violet/bleu, pas de glassmorphism, pas d'emojis en guise d'icônes.
+- Police et palette définies dans les tokens de `webapp/app/globals.css` (graphite + un seul accent ambre, IBM Plex), jamais les valeurs par défaut.
+- Pas de grille de trois cartes identiques en réflexe : varier les compositions.
+- Charger le skill `unslop` (ou `frontend-design`) avant de créer ou refaire une page.
+
+Code
+- Appeler `modern-web-guidance` avant d'écrire du HTML/CSS/JS côté client.
+- Pas de nouvelle dépendance si la plateforme web le fait nativement.
+- HTML sémantique, gestion des erreurs et des états vides.
+
+Sécurité
+- Appeler `security-review` dès qu'on touche à l'auth, aux entrées utilisateur, aux secrets ou aux API.
+- Aucun secret en dur : variables d'environnement (tout `NEXT_PUBLIC_*` est public).
+- Valider et assainir toute entrée.
+
+Avant de finir : `verification-loop`.

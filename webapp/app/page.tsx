@@ -31,6 +31,9 @@ function loadLayout(): Layout {
   } catch { return DEFAULT }
 }
 
+// un seul format pour les temperatures : virgule francaise, une decimale
+const deg = (v: number) => v.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' °C'
+
 // ---------- Connexion ----------
 const MQTT_URL = process.env.NEXT_PUBLIC_MQTT_URL ?? ''
 const MQTT_USER = process.env.NEXT_PUBLIC_MQTT_USER || 'web'
@@ -84,6 +87,7 @@ export default function Dashboard() {
     <>
       <header className="top">
         <h1>Maison IoT</h1>
+        <LastMeasure at={conn === 'connected' ? st.lastDht : null} />
         <span id="conn" className={'pill ' + (conn === 'connected' ? 'on' : 'off')}>
           {conn === 'connected' ? 'Broker connecté' : 'Broker déconnecté'}
         </span>
@@ -118,8 +122,9 @@ export default function Dashboard() {
               {visible.map((id) => {
                 const w = widgets.find((x) => x.id === id)!
                 const unavailable = !!w.avail && !availability[w.avail](st)
+                const reason = conn !== 'connected' ? 'Broker déconnecté' : 'Composant indisponible'
                 return (
-                  <SortableCard key={id} widget={w} unavailable={unavailable}>
+                  <SortableCard key={id} widget={w} unavailable={unavailable} reason={reason}>
                     <WidgetBody id={id} st={st} publish={publish} />
                   </SortableCard>
                 )
@@ -134,13 +139,32 @@ export default function Dashboard() {
   )
 }
 
-function SortableCard({ widget, unavailable, children }: { widget: Widget; unavailable: boolean; children: React.ReactNode }) {
+// "mesure il y a 3 s" : passe en ambre quand le DHT n'a rien envoye depuis plus de 20 s (il publie toutes les 5 s)
+function LastMeasure({ at }: { at: number | null }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (at == null) return
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [at])
+  if (at == null) return null
+  const sec = Math.max(0, Math.round((now - at) / 1000))
+  return (
+    <span className={'since' + (sec > 20 ? ' late' : '')}>
+      mesure il y a {sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min`}
+    </span>
+  )
+}
+
+function SortableCard({ widget, unavailable, reason, children }: { widget: Widget; unavailable: boolean; reason: string; children: React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id })
   return (
     <section ref={setNodeRef} data-id={widget.id}
+      data-reason={reason}
       className={'card' + (widget.wide ? ' wide' : '') + (unavailable ? ' unavailable' : '')}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1, zIndex: isDragging ? 5 : undefined }}>
-      <h2 {...attributes} {...listeners}>{widget.title}</h2>
+      <h2><button type="button" className="handle" aria-label={`Déplacer : ${widget.title}`} {...attributes} {...listeners}>{widget.title}</button></h2>
       {children}
     </section>
   )
@@ -150,18 +174,23 @@ function WidgetBody({ id, st, publish }: { id: string; st: State; publish: (t: s
   switch (id) {
     case 'status': return <StatusList st={st} />
     case 'controls': return <Controls st={st} publish={publish} />
-    case 'chart': return <LineChart labels={st.labels} temp={st.temp} hum={st.hum} />
+    case 'chart': return (
+      <>
+        <LineChart labels={st.labels} temp={st.temp} hum={st.hum} />
+        {!st.labels.length && <p className="meta">En attente de la première mesure (toutes les 5 s)</p>}
+      </>
+    )
     case 'avg': return (
       <>
-        <div className="big">{st.tempN ? (st.tempSum / st.tempN).toFixed(1) + ' °C' : '--'}</div>
+        <div className="big">{st.tempN ? deg(st.tempSum / st.tempN) : '--'}</div>
         <div className="meta">Depuis l&apos;ouverture de la page</div>
-        <div className="meta">{st.current ? `Actuel ${st.current.temp.toFixed(1)} °C · ${st.current.hum} %` : ''}</div>
+        <div className="meta">{st.current ? `Actuel ${deg(st.current.temp)} · ${st.current.hum} %` : ''}</div>
       </>
     )
     case 'hist': return <Histogram jour={st.hist.jour} nuit={st.hist.nuit} />
     case 'alerts': return (
       <ul className="alerts">
-        {st.alerts.length ? st.alerts.map((d, i) => <li key={i}>{d.toLocaleString('fr-FR')}</li>) : <li>Aucune</li>}
+        {st.alerts.length ? st.alerts.map((d, i) => <li key={i}>{d.toLocaleString('fr-FR')}</li>) : <li>Aucune depuis l&apos;ouverture de la page</li>}
       </ul>
     )
   }
@@ -170,12 +199,16 @@ function WidgetBody({ id, st, publish }: { id: string; st: State; publish: (t: s
 
 function StatusList({ st }: { st: State }) {
   const dot = (s: string) => (s === 'online' ? 'on' : s === 'paused' ? 'paused' : '')
+  const esp = (s: string) => (s === 'online' ? 'en ligne' : s === 'paused' ? 'MQTT en pause' : 'hors ligne')
   return (
     <div className="status-list">
-      <div><span className={'dot ' + dot(st.cap)} />ESP capteurs{st.cap === 'paused' ? ' (MQTT en pause)' : ''}</div>
-      <div><span className={'dot ' + dot(st.act)} />ESP actionneurs</div>
+      <div><span className={'dot ' + dot(st.cap)} />ESP capteurs<span className="state">{esp(st.cap)}</span></div>
+      <div><span className={'dot ' + dot(st.act)} />ESP actionneurs<span className="state">{esp(st.act)}</span></div>
       {(Object.keys(availability) as AvailKey[]).map((k) => (
-        <div key={k}><span className={'dot ' + (availability[k](st) ? 'on' : '')} />{names[k]}</div>
+        <div key={k}>
+          <span className={'dot ' + (availability[k](st) ? 'on' : '')} />{names[k]}
+          <span className="state">{availability[k](st) ? 'connecté' : 'indisponible'}</span>
+        </div>
       ))}
     </div>
   )

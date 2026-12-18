@@ -13,6 +13,7 @@ export interface State {
   alert: boolean; buzzer: boolean; tone: number
   tempSum: number; tempN: number
   current: { temp: number; hum: number } | null
+  lastDht: number | null   // horodatage (ms) de la derniere mesure recue
   hist: { jour: number; nuit: number }
   alerts: Date[]
   labels: string[]; temp: number[]; hum: number[]
@@ -21,7 +22,7 @@ export interface State {
 export const initial: State = {
   cap: 'offline', act: 'offline', capComps: {}, actComps: {},
   pirEnabled: true, surveillance: false, alert: false, buzzer: false, tone: 1000,
-  tempSum: 0, tempN: 0, current: null, hist: { jour: 0, nuit: 0 }, alerts: [],
+  tempSum: 0, tempN: 0, current: null, lastDht: null, hist: { jour: 0, nuit: 0 }, alerts: [],
   labels: [], temp: [], hum: [],
 }
 
@@ -44,7 +45,7 @@ export function reducer(s: State, a: Action): State {
       try {
         const { temp, hum } = JSON.parse(m)
         const cut = (arr: any[], v: any) => [...arr, v].slice(-MAX_POINTS)
-        return { ...s, tempSum: s.tempSum + temp, tempN: s.tempN + 1, current: { temp, hum },
+        return { ...s, tempSum: s.tempSum + temp, tempN: s.tempN + 1, current: { temp, hum }, lastDht: Date.now(),
           labels: cut(s.labels, new Date().toLocaleTimeString('fr-FR')), temp: cut(s.temp, temp), hum: cut(s.hum, hum) }
       } catch { return s }
     }
@@ -78,5 +79,5 @@ export const availability = {
 }
 export type AvailKey = keyof typeof availability
 export const names: Record<AvailKey, string> = {
-  dht: 'DHT11', pir: 'Capteur mouvement', buzzer: 'Buzzer', led: 'LED RGB', oled: 'Écran OLED', button: 'Bouton stop',
+  dht: 'DHT11', pir: 'Capteur mouvement', buzzer: 'Buzzer', led: 'LED RGB', oled: 'Afficheur', button: 'Bouton stop',
 }

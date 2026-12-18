@@ -9,6 +9,7 @@ Chart.defaults.font.family = '"IBM Plex Mono", ui-monospace, monospace'
 Chart.defaults.font.size = 11
 Chart.defaults.color = '#85858b'
 Chart.defaults.borderColor = 'rgba(237,237,237,0.06)'
+Chart.defaults.locale = 'fr-FR'
 
 export function LineChart({ labels, temp, hum }: { labels: string[]; temp: number[]; hum: number[] }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -41,7 +42,8 @@ export function LineChart({ labels, temp, hum }: { labels: string[]; temp: numbe
     c.update('none')
   }, [labels, temp, hum])
 
-  return <canvas ref={ref} />
+  const last = temp.length ? `dernière mesure ${temp[temp.length - 1]} °C, ${hum[hum.length - 1]} % d'humidité` : 'aucune mesure'
+  return <canvas ref={ref} role="img" aria-label={`Température et humidité, ${temp.length} mesures, ${last}`} />
 }
 
 export function Histogram({ jour, nuit }: { jour: number; nuit: number }) {
@@ -68,5 +70,5 @@ export function Histogram({ jour, nuit }: { jour: number; nuit: number }) {
     c.update('none')
   }, [jour, nuit])
 
-  return <canvas ref={ref} />
+  return <canvas ref={ref} role="img" aria-label={`Détections de mouvement : ${jour} le jour, ${nuit} la nuit`} />
 }
