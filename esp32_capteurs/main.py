@@ -1,6 +1,6 @@
 # ESP32 n°1 : capteurs (DHT11 du kit FKS0001, PIR, 2 boutons)
 # Cablage : DHT11 -> GPIO15 | PIR -> GPIO27
-#           Bouton MQTT on/off -> GPIO4 (vers GND) | Bouton PIR on/off -> GPIO5 (vers GND)
+#           Bouton MQTT on/off -> GPIO4 (vers GND) | Bouton PIR on/off -> GPIO17 (vers GND)
 import time
 import json
 import network
@@ -13,7 +13,8 @@ T = "maison/capteurs/"
 dht_sensor = dht.DHT11(Pin(15))   # le kit FKS0001 a un DHT11 (mettre DHT22 si capteur externe)
 pir = Pin(27, Pin.IN)
 btn_mqtt = Pin(4, Pin.IN, Pin.PULL_UP)
-btn_pir = Pin(5, Pin.IN, Pin.PULL_UP)
+btn_pir = Pin(17, Pin.IN, Pin.PULL_UP)
+btn_stop = Pin(32, Pin.IN, Pin.PULL_UP)   # SW3 de la Keyestudio : arrete l'alerte (ordre envoye a l'ESP actionneurs)
 
 mqtt_enabled = True
 pir_enabled = True
@@ -85,7 +86,7 @@ def pressed(pin, state):
     return False
 
 
-s_mqtt, s_pir = {"down": False}, {"down": False}
+s_mqtt, s_pir, s_stop = {"down": False}, {"down": False}, {"down": False}
 wifi()
 try:
     connect()
@@ -110,6 +111,10 @@ while True:
                 last_try = 0   # reconnexion immediate ci-dessous
             else:
                 disconnect()
+
+        if pressed(btn_stop, s_stop) and client:
+            client.publish(b"maison/actionneurs/cmd/stop", b"1")
+            print("Arret alerte demande")
 
         if pressed(btn_pir, s_pir):
             pir_enabled = not pir_enabled

@@ -17,12 +17,13 @@ Montage à deux cartes (un seul ESP32 : voir plus bas) :
 |---|---|---|
 | Capteurs | DHT11 (DHT22 si capteur externe) | GPIO15 |
 | Capteurs | PIR | GPIO27 |
-| Capteurs | Bouton MQTT on/off | GPIO4 → GND |
-| Capteurs | Bouton PIR on/off | GPIO5 → GND |
+| Capteurs | Bouton MQTT on/off | GPIO4 → GND (SW2 sur la carte Keyestudio) |
+| Capteurs | Bouton PIR on/off | GPIO17 → GND (SW1 sur la carte Keyestudio) |
+| Capteurs | Bouton arrêt alerte | GPIO32 → GND (SW3 sur la carte Keyestudio, publie `maison/actionneurs/cmd/stop`) |
 | Actionneurs | Buzzer | GPIO25 |
-| Actionneurs | 3 LED séparées (via résistances, cathodes au GND) | R=26, G=27, B=14 |
-| Actionneurs | Bouton d'arrêt d'alerte | GPIO18 → GND |
-| Actionneurs | OLED SSD1306 | SDA=21, SCL=22 |
+| Actionneurs | 3 LED séparées (via résistances, cathodes au GND) | R=26, G=12, B=14 |
+| Actionneurs | Bouton d'arrêt d'alerte | GPIO32 → GND (SW3) |
+| Actionneurs | Écran I2C (OLED SSD1306 ou LCD 1602) | SDA=18, SCL=33 |
 
 Les boutons utilisent la résistance de pull-up interne.
 

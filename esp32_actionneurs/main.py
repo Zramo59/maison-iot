@@ -1,8 +1,8 @@
 # ESP32 n°2 : actionneurs (kit LAFVIN, montage sur breadboard)
 #   Buzzer             -> GPIO25 (l'autre patte au GND)
-#   LED RGB            -> R=GPIO26, G=GPIO27, B=GPIO14 (via 220 ohms, patte commune au GND = cathode commune)
-#   Bouton d'arret     -> GPIO18 (l'autre patte au GND, pull-up interne)
-#   Ecran (facultatif) -> SDA=GPIO21, SCL=GPIO22, VCC 3.3V, GND
+#   LED RGB            -> R=GPIO26, G=GPIO12, B=GPIO14 (via 220 ohms, patte commune au GND = cathode commune)
+#   Bouton d'arret     -> GPIO32 (l'autre patte au GND, pull-up interne)
+#   Ecran (facultatif) -> SDA=GPIO18, SCL=GPIO33, VCC 3.3V, GND
 #       OLED SSD1306 (adresse 0x3C, lib : mpremote mip install ssd1306)
 #       ou LCD 1602 avec adaptateur I2C (adresse 0x27 / 0x3F)
 import time
@@ -16,9 +16,9 @@ C = "maison/capteurs/"
 A = "maison/actionneurs/"
 SURV = "maison/surveillance"
 
-btn_stop = Pin(18, Pin.IN, Pin.PULL_UP)
+btn_stop = Pin(32, Pin.IN, Pin.PULL_UP)
 buzzer = PWM(Pin(25), freq=1000, duty=0)
-rgb = [PWM(Pin(p), freq=1000, duty=0) for p in (26, 27, 14)]
+rgb = [PWM(Pin(p), freq=1000, duty=0) for p in (26, 12, 14)]
 
 
 class LCD1602:
@@ -65,7 +65,7 @@ class OLED:
 # detection de l'ecran : annonce a l'application seulement s'il repond
 screen = None
 try:
-    i2c = SoftI2C(scl=Pin(22), sda=Pin(21), freq=100000)
+    i2c = SoftI2C(scl=Pin(33), sda=Pin(18), freq=100000)
     addrs = i2c.scan()
     if 0x3C in addrs:
         screen = OLED(i2c)
