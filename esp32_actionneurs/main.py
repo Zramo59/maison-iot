@@ -173,7 +173,7 @@ def draw():
 
 wifi()
 connect()
-last_draw = last_step = 0
+last_draw = last_step = last_ping = 0
 btn_down = False
 step = 0
 
@@ -208,6 +208,9 @@ while True:
             pass
 
     try:
+        if time.ticks_diff(now, last_ping) > 15000:   # keepalive : sinon le broker coupe apres 45 s
+            last_ping = now
+            client.ping()
         client.check_msg()
     except Exception:
         print("MQTT perdu, reconnexion")

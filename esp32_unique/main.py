@@ -211,9 +211,9 @@ def disconnect(reason=b"paused"):
     client = None
 
 
-def lost():
+def lost(e=None):
     global client
-    print("MQTT perdu, reconnexion")
+    print("MQTT perdu, reconnexion", repr(e))
     client = None
 
 
@@ -241,7 +241,7 @@ try:
     connect()
 except Exception as e:
     print("connexion KO", e)
-last_dht = last_try = last_draw = last_step = 0
+last_dht = last_try = last_draw = last_step = last_ping = 0
 step = 0
 
 while True:
@@ -311,6 +311,10 @@ while True:
 
         # --- reception / maintien de connexion
         if client:
+            # keepalive de 30 s : sans PINGREQ le broker coupe apres 45 s si rien n'est publie
+            if time.ticks_diff(now, last_ping) > 15000:
+                last_ping = now
+                client.ping()
             client.check_msg()
         elif mqtt_enabled and time.ticks_diff(now, last_try) > 5000:
             last_try = now
@@ -319,7 +323,7 @@ while True:
     except Exception as e:
         # toute erreur (reseau, MQTT refuse) : on abandonne ce client et on reessaie dans 5 s
         if client:
-            lost()
+            lost(e)
         else:
             print("connexion KO", e)
     time.sleep_ms(20)

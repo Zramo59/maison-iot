@@ -91,7 +91,7 @@ try:
     connect()
 except Exception as e:
     print("connexion KO", e)
-last_dht = last_try = 0
+last_dht = last_try = last_ping = 0
 
 
 def lost():
@@ -139,6 +139,9 @@ while True:
 
         # --- reception / maintien de connexion
         if client:
+            if time.ticks_diff(now, last_ping) > 15000:   # keepalive : sinon le broker coupe apres 45 s
+                last_ping = now
+                client.ping()
             client.check_msg()
         elif mqtt_enabled and time.ticks_diff(now, last_try) > 5000:
             last_try = now

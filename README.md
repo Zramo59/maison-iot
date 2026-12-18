@@ -6,7 +6,7 @@ Deux ESP32 (MicroPython) et un dashboard web qui parlent via un broker MQTT.
 
 - `esp32_capteurs/` : DHT11 (kit Keyestudio FKS0001), capteur de mouvement, 2 boutons (MQTT on/off, PIR on/off). Testé sur carte.
 - `esp32_actionneurs/` : buzzer, 3 LED (rouge, verte, bleue) en remplacement d'une LED RGB, bouton d'arrêt d'alerte, écran OLED SSD1306. Le bouton d'arrêt déplacé sur cette carte n'est pas encore testé.
-- `esp32_unique/` : les deux montages sur une seule carte (même fonctionnement, un seul programme). À utiliser à la place des deux dossiers ci-dessus, jamais en même temps. Broches modifiables dans le bloc `BROCHES` de `main.py`. Pas encore testé sur carte.
+- `esp32_unique/` : les deux montages sur une seule carte (même fonctionnement, un seul programme). À utiliser à la place des deux dossiers ci-dessus, jamais en même temps. Broches modifiables dans le bloc `BROCHES` de `main.py`. Testé sur carte (ESP32 unique, écran LCD 1602, broker du VPS, dashboard en ligne).
 - `webapp/` : dashboard Next.js en export statique (React, mqtt, chart.js, dnd-kit, firebase)
 
 ## Câblage
@@ -132,6 +132,6 @@ Les deux cartes et le dashboard ont été testés ensemble sur le matériel. Éc
 | Température moyenne | 1 | fait | oui |
 | Dashboard personnalisable | 1 | fait (drag & drop, masquage) | oui |
 | État des composants | 3 | fait | oui |
-| Surveillance et alerte | 3 | fait (bouton d'arrêt sur l'ESP actionneurs, GPIO18) | à retester : le bouton vient d'être déplacé |
+| Surveillance et alerte | 3 | fait (bouton d'arrêt sur la carte des actionneurs) | oui sur le montage à une seule carte ; le montage à deux cartes n'a pas été retesté depuis le déplacement du bouton |
 | MQTT | 1 | fait | oui |
-| Broker, BDD et UI en ligne | 2 | fait (broker sur le VPS, Firestore, dashboard sur Coolify) | à vérifier après le déploiement |
+| Broker, BDD et UI en ligne | 2 | fait (broker sur le VPS, Firestore, dashboard sur Coolify) | oui (dashboard sur `maison.matteo-marchiset.fr`) |
