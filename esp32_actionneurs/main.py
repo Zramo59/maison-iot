@@ -159,7 +159,7 @@ def connect():
     client.publish(b"maison/unique/status", b"", retain=True)   # efface le statut du montage a un ESP
     client.publish((A + "status").encode(), b"online", retain=True)
     client.publish((A + "components").encode(),
-                   json.dumps({"buzzer": True, "led": True, "oled": screen is not None, "button": True}),
+                   json.dumps({"buzzer": True, "led": True, "oled": screen is not None, "button": False}),
                    retain=True)
     publish_state()
 
