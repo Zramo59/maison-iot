@@ -5,7 +5,7 @@ Deux ESP32 (MicroPython) et un dashboard web qui parlent via un broker MQTT.
 ## Dossiers
 
 - `esp32_capteurs/` : DHT11 (kit Keyestudio FKS0001), capteur de mouvement, 2 boutons (MQTT on/off, PIR on/off). Testé sur carte.
-- `esp32_actionneurs/` : buzzer, 3 LED (rouge, verte, bleue) en remplacement d'une LED RGB, bouton d'arrêt d'alerte, écran OLED SSD1306. Le bouton d'arrêt déplacé sur cette carte n'est pas encore testé.
+- `esp32_actionneurs/` : buzzer, 3 LED (rouge, verte, bleue) en remplacement d'une LED RGB, bouton d'arrêt d'alerte, écran OLED SSD1306. Le bouton d'arrêt (GPIO32) est prévu mais non câblé sur la plaquette actuelle : l'arrêt se fait avec SW3 de la carte capteurs ou depuis le site.
 - `esp32_unique/` : les deux montages sur une seule carte (même fonctionnement, un seul programme). À utiliser à la place des deux dossiers ci-dessus, jamais en même temps. Broches modifiables dans le bloc `BROCHES` de `main.py`. Testé sur carte (ESP32 unique, écran LCD 1602, broker du VPS, dashboard en ligne).
 - `webapp/` : dashboard Next.js en export statique (React, mqtt, chart.js, dnd-kit, firebase)
 
@@ -22,7 +22,7 @@ Montage à deux cartes (un seul ESP32 : voir plus bas) :
 | Capteurs | Bouton arrêt alerte | GPIO32 → GND (SW3 sur la carte Keyestudio, publie `maison/actionneurs/cmd/stop`) |
 | Actionneurs | Buzzer | GPIO25 |
 | Actionneurs | 3 LED séparées (via résistances, cathodes au GND) | R=26, G=12, B=14 |
-| Actionneurs | Bouton d'arrêt d'alerte | GPIO32 → GND (SW3) |
+| Actionneurs | Bouton d'arrêt d'alerte | GPIO32 → GND (facultatif, non câblé sur la plaquette actuelle : l'arrêt se fait avec SW3 de la Keyestudio ou depuis le site) |
 | Actionneurs | Écran I2C (OLED SSD1306 ou LCD 1602) | SDA=18, SCL=33 |
 
 Les boutons utilisent la résistance de pull-up interne.
@@ -133,6 +133,6 @@ Les deux cartes et le dashboard ont été testés ensemble sur le matériel. Éc
 | Température moyenne | 1 | fait | oui |
 | Dashboard personnalisable | 1 | fait (drag & drop, masquage) | oui |
 | État des composants | 3 | fait | oui |
-| Surveillance et alerte | 3 | fait (bouton d'arrêt sur la carte des actionneurs) | oui sur le montage à une seule carte ; le montage à deux cartes n'a pas été retesté depuis le déplacement du bouton |
+| Surveillance et alerte | 3 | fait (arrêt par SW3 de la carte capteurs ou depuis le site) | oui sur le montage à une seule carte ; le montage à deux cartes n'a pas été retesté depuis le déplacement du bouton |
 | MQTT | 1 | fait | oui |
 | Broker, BDD et UI en ligne | 2 | fait (broker sur le VPS, Firestore, dashboard sur Coolify) | oui (dashboard sur `maison.matteo-marchiset.fr`) |
